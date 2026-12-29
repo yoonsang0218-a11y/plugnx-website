@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -11,11 +12,12 @@ import {
   Phone,
   Send,
 } from "lucide-react";
+import { COMPANY, INQUIRY_RETENTION } from "@/lib/company";
 
 const BUDGET_OPTIONS = [
   "1천만원 이하",
   "1~3천만원",
-  "3~1억원",
+  "3천만원~1억원",
   "1억원 이상",
   "미정",
 ];
@@ -31,16 +33,29 @@ const CATEGORY_OPTIONS = [
 ];
 
 export default function Contact() {
-  const [status, setStatus] = useState<"idle" | "submitting" | "success">(
-    "idle"
-  );
+  const [status, setStatus] = useState<
+    "idle" | "submitting" | "success" | "error"
+  >("idle");
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setStatus("submitting");
-    await new Promise((r) => setTimeout(r, 900));
-    setStatus("success");
-    (e.target as HTMLFormElement).reset();
+    try {
+      // Netlify Forms 접수. public/__forms.html 에 같은 필드가 등록돼 있어야 저장된다.
+      const res = await fetch("/__forms.html", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(
+          new FormData(form) as unknown as Record<string, string>
+        ).toString(),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      form.reset();
+      setStatus("success");
+    } catch {
+      setStatus("error");
+    }
   };
 
   return (
@@ -135,9 +150,21 @@ export default function Contact() {
             className="lg:col-span-3"
           >
             <form
+              name="contact"
+              method="POST"
               onSubmit={onSubmit}
               className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm sm:p-10"
             >
+              <input type="hidden" name="form-name" value="contact" />
+              <input
+                type="hidden"
+                name="subject"
+                value="[PLUGnx 홈페이지] 새 문의 (%{submissionId})"
+              />
+              {/* 자동 등록 프로그램만 채우는 칸. 값이 있으면 Netlify가 버린다. */}
+              <div hidden>
+                <input type="text" name="bot-field" tabIndex={-1} autoComplete="off" />
+              </div>
               <h2 className="text-3xl font-bold text-[#1e3a5f] sm:text-4xl">
                 프로젝트 문의
               </h2>
@@ -216,18 +243,47 @@ export default function Contact() {
                 </Field>
               </div>
 
-              <label className="mt-5 flex items-start gap-2 text-sm text-slate-600">
-                <input
-                  required
-                  type="checkbox"
-                  name="agree"
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#3b82f6] focus:ring-[#3b82f6]"
-                />
-                <span>
-                  개인정보 수집·이용에 동의합니다. (문의 답변 목적 외 사용되지
-                  않습니다)
-                </span>
-              </label>
+              <div className="mt-6 space-y-4">
+                <Consent name="agree" label="개인정보 수집·이용에 동의합니다.">
+                  <li>목적: 문의 확인과 답변, 문의 이력 관리</li>
+                  <li>필수 항목: 이름, 회사, 이메일, 문의 유형, 문의 내용</li>
+                  <li>선택 항목: 연락처, 예상 예산 (입력하지 않아도 됩니다)</li>
+                  <li>자동 수집: 접속 IP 주소, 브라우저 정보, 접속 경로</li>
+                  <li>보유 기간: {INQUIRY_RETENTION}</li>
+                  <li>
+                    동의하지 않을 수 있으며, 이 경우 문의 폼 대신 전화(
+                    {COMPANY.tel})로 문의해 주세요.
+                  </li>
+                </Consent>
+                <Consent
+                  name="agree_overseas"
+                  label="개인정보 국외 이전에 동의합니다."
+                >
+                  <li>
+                    이전받는 자: Netlify, Inc. (privacy@netlify.com), Google LLC
+                    (googlekrsupport@google.com)
+                  </li>
+                  <li>이전 국가: 미국</li>
+                  <li>이전 항목: 위 필수·선택·자동 수집 항목</li>
+                  <li>시기와 방법: 문의 제출·답변 시 암호화 통신으로 전송</li>
+                  <li>목적과 기간: 문의 접수·보관, 이메일 알림·답변, {INQUIRY_RETENTION}</li>
+                  <li>
+                    동의하지 않을 수 있으며, 이 경우 문의 폼 대신 전화(
+                    {COMPANY.tel})로 문의해 주세요.
+                  </li>
+                </Consent>
+                <p className="text-sm text-slate-600">
+                  자세한 내용은{" "}
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    className="font-semibold text-[#2563eb] underline"
+                  >
+                    개인정보처리방침
+                  </Link>
+                  에서 볼 수 있습니다.
+                </p>
+              </div>
 
               <button
                 type="submit"
@@ -252,8 +308,18 @@ export default function Contact() {
                 )}
               </button>
 
+              {status === "error" && (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700"
+                >
+                  문의를 보내지 못했습니다. 입력한 내용은 그대로 있으니 잠시 후
+                  다시 제출하거나 {COMPANY.tel}로 연락해 주세요.
+                </p>
+              )}
+
               {status === "success" && (
-                <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
                   문의가 성공적으로 접수되었습니다. 1 영업일 이내 답변드리겠습니다.
                 </p>
               )}
@@ -280,6 +346,34 @@ export default function Contact() {
         }
       `}</style>
     </section>
+  );
+}
+
+function Consent({
+  name,
+  label,
+  children,
+}: {
+  name: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+      <label className="flex items-start gap-2 font-semibold text-[#1e3a5f]">
+        <input
+          required
+          type="checkbox"
+          name={name}
+          value="동의"
+          className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-[#3b82f6] focus:ring-[#3b82f6]"
+        />
+        <span>[필수] {label}</span>
+      </label>
+      <ul className="mt-2 list-disc space-y-1 pl-10 [word-break:keep-all]">
+        {children}
+      </ul>
+    </div>
   );
 }
 

@@ -127,12 +127,12 @@ export default function Footer() {
         <div className="container-page flex flex-col items-center justify-between gap-3 py-6 text-xs text-slate-400 sm:flex-row">
           <p>© {new Date().getFullYear()} PLUGnx Inc. All rights reserved.</p>
           <div className="flex gap-4">
-            <a href="#" className="hover:text-white">
+            <Link href="/privacy" className="font-bold text-white hover:underline">
               개인정보처리방침
-            </a>
-            <a href="#" className="hover:text-white">
+            </Link>
+            <Link href="/terms" className="hover:text-white">
               이용약관
-            </a>
+            </Link>
           </div>
         </div>
       </div>

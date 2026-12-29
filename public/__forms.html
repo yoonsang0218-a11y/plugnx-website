@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!--
+  Netlify가 배포할 때 읽는 문의 폼 등록용 사본이다. 화면에는 쓰이지 않는다.
+  React 폼은 Netlify가 HTML을 고치면 화면 연결이 깨질 수 있어 사본을 따로 둔다.
+  필드 이름은 src/components/contact/Contact.tsx 와 같아야 하며, scripts/check-form.mjs 가 빌드 전에 검사한다.
+-->
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>문의 폼 등록</title>
+  </head>
+  <body>
+    <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input type="hidden" name="form-name" value="contact" />
+      <input type="hidden" name="subject" value="[PLUGnx 홈페이지] 새 문의 (%{submissionId})" />
+      <input type="text" name="bot-field" />
+      <input type="text" name="name" />
+      <input type="text" name="company" />
+      <input type="email" name="email" />
+      <input type="tel" name="phone" />
+      <input type="text" name="category" />
+      <input type="text" name="budget" />
+      <textarea name="message"></textarea>
+      <input type="checkbox" name="agree" />
+      <input type="checkbox" name="agree_overseas" />
+    </form>
+  </body>
+</html>
